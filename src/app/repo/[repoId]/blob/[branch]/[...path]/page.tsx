@@ -5,6 +5,7 @@ import { CodeViewer } from "@/components/code-viewer/CodeViewer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { useRepoStore } from "@/store/repo-store";
 import { useEffect, useState } from "react";
+import { getRepoById } from "@/lib/client-repo-registry";
 import type { Repository } from "@/types/repo";
 
 export default function BlobPage() {
@@ -17,13 +18,8 @@ export default function BlobPage() {
   const [repo, setRepo] = useState<Repository | null>(null);
 
   useEffect(() => {
-    async function load() {
-      const res = await fetch("/api/repos");
-      const data = await res.json();
-      const found = data.repos?.find((r: Repository) => r.id === repoId);
-      if (found) setRepo(found);
-    }
-    load();
+    const found = getRepoById(repoId);
+    if (found) setRepo(found);
   }, [repoId]);
 
   const handleBreadcrumbNavigate = (path: string) => {

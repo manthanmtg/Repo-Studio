@@ -11,6 +11,11 @@ import {
   User,
 } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
+import {
+  getCommitActivity,
+  getContributors,
+  getFileChurn,
+} from "@/lib/git/client-service";
 import { InsightsSkeleton } from "@/components/shared/Skeletons";
 
 interface ActivityPoint {
@@ -47,21 +52,15 @@ export default function InsightsPage() {
       const base = new URLSearchParams({ repo: repoId, branch });
 
       try {
-        const [actRes, contRes, churnRes] = await Promise.all([
-          fetch(`/api/insights/activity?${base}`),
-          fetch(`/api/insights/contributors?${base}`),
-          fetch(`/api/insights/churn?${base}`),
-        ]);
-
         const [actData, contData, churnData] = await Promise.all([
-          actRes.json(),
-          contRes.json(),
-          churnRes.json(),
+          getCommitActivity(repoId, branch),
+          getContributors(repoId, branch),
+          getFileChurn(repoId, branch),
         ]);
 
-        if (actData.data) setActivity(actData.data);
-        if (contData.contributors) setContributors(contData.contributors);
-        if (churnData.files) setChurn(churnData.files);
+        setActivity(actData);
+        setContributors(contData);
+        setChurn(churnData);
       } catch {
         // ignore
       } finally {

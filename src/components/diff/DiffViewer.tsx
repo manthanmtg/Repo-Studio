@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
+import { getFileDiff } from "@/lib/git/client-service";
 import { useUIStore } from "@/store/ui-store";
 
 const MonacoDiffEditor = dynamic(
@@ -57,10 +58,7 @@ export function DiffViewer({
     async function load() {
       setLoading(true);
       try {
-        const p = new URLSearchParams({ repo: repoId, hash, path: filePath });
-        const res = await fetch(`/api/diff?${p}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        const data = await getFileDiff(repoId, hash, filePath);
         setDiffData(data);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Failed to load diff");

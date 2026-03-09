@@ -11,6 +11,7 @@ import {
   Loader2,
   ArrowLeft,
 } from "lucide-react";
+import { compareBranches } from "@/lib/git/client-service";
 import { CompareViewSkeleton } from "@/components/shared/Skeletons";
 import { InlineError } from "@/components/shared/ErrorBoundary";
 
@@ -52,10 +53,7 @@ export default function ComparePage() {
       setLoading(true);
       setError("");
       try {
-        const p = new URLSearchParams({ repo: repoId, base, head });
-        const res = await fetch(`/api/diff/compare?${p}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        const data = await compareBranches(repoId, base, head);
         setResult(data);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Failed to compare");

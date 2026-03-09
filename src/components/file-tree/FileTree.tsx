@@ -8,6 +8,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import type { TreeEntry } from "@/types/git";
+import { getTree } from "@/lib/git/client-service";
 import { FileIcon } from "@/components/shared/FileIcon";
 
 interface FileTreeProps {
@@ -36,15 +37,8 @@ export function FileTree({
       setLoading(true);
       setError("");
       try {
-        const params = new URLSearchParams({
-          repo: repoId,
-          branch,
-          path: basePath || path,
-        });
-        const res = await fetch(`/api/tree?${params}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        setEntries(data.entries || []);
+        const entries = await getTree(repoId, branch, basePath || path);
+        setEntries(entries || []);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Failed to load tree");
       } finally {
@@ -128,14 +122,8 @@ function FileTreeItem({
       if (!expanded && children.length === 0) {
         setLoading(true);
         try {
-          const params = new URLSearchParams({
-            repo: repoId,
-            branch,
-            path: entry.path,
-          });
-          const res = await fetch(`/api/tree?${params}`);
-          const data = await res.json();
-          setChildren(data.entries || []);
+          const entries = await getTree(repoId, branch, entry.path);
+          setChildren(entries || []);
         } catch {
           // ignore
         } finally {

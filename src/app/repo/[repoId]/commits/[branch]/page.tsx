@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Commit } from "@/types/git";
+import { getCommits } from "@/lib/git/client-service";
 import { CommitListSkeleton } from "@/components/shared/Skeletons";
 import { InlineError } from "@/components/shared/ErrorBoundary";
 
@@ -38,16 +39,10 @@ export default function CommitsPage() {
       setError("");
 
       try {
-        const p = new URLSearchParams({
-          repo: repoId,
-          branch,
-          page: String(pageNum),
+        const data = await getCommits(repoId, branch, {
+          page: pageNum,
+          path: filePath,
         });
-        if (filePath) p.set("path", filePath);
-
-        const res = await fetch(`/api/commits?${p}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
 
         if (append) {
           setCommits((prev) => [...prev, ...data.commits]);

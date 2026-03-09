@@ -14,6 +14,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useUIStore } from "@/store/ui-store";
+import { searchFiles as searchFilesService } from "@/lib/git/client-service";
 import type { SidebarSection } from "@/types/ui";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { FileIcon } from "@/components/shared/FileIcon";
@@ -74,27 +75,15 @@ export function Sidebar({ onNavigate, repoId, currentBranch, onBranchChange }: S
         return;
       }
 
-      if (abortRef.current) abortRef.current.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
       setFileLoading(true);
 
       try {
-        const p = new URLSearchParams({
-          repo: repoId,
-          query: q.trim(),
-          type: "file",
-          branch: currentBranch,
-        });
-        const res = await fetch(`/api/search?${p}`, { signal: controller.signal });
-        const data = await res.json();
-        if (!controller.signal.aborted) {
-          setFileResults(data.results || []);
-        }
+        const results = await searchFilesService(repoId, currentBranch, q.trim());
+        setFileResults(results || []);
       } catch {
-        // ignore abort
+        // ignore
       } finally {
-        if (!controller.signal.aborted) setFileLoading(false);
+        setFileLoading(false);
       }
     },
     [repoId, currentBranch]

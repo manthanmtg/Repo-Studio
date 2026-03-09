@@ -14,6 +14,11 @@ import {
   FolderOpen,
 } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
+import {
+  searchText as searchTextService,
+  searchFiles as searchFilesService,
+  searchCommits as searchCommitsService,
+} from "@/lib/git/client-service";
 import type { Commit } from "@/types/git";
 
 type SearchType = "text" | "file" | "commit";
@@ -61,47 +66,31 @@ export default function SearchPage() {
         return;
       }
 
-      if (abortRef.current) abortRef.current.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
-
       setLoading(true);
       setSearched(true);
       setError("");
 
       try {
-        const p = new URLSearchParams({
-          repo: repoId,
-          query: q.trim(),
-          type,
-          branch,
-        });
-        if (type === "text" && useRegex) p.set("regex", "true");
-
-        const res = await fetch(`/api/search?${p}`, {
-          signal: controller.signal,
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-
         if (type === "text") {
-          setTextResults(data.results || []);
+          const results = await searchTextService(repoId, branch, q.trim(), { regex: useRegex });
+          setTextResults(results || []);
           setFileResults([]);
           setCommitResults([]);
         } else if (type === "file") {
-          setFileResults(data.results || []);
+          const results = await searchFilesService(repoId, branch, q.trim());
+          setFileResults(results || []);
           setTextResults([]);
           setCommitResults([]);
         } else if (type === "commit") {
-          setCommitResults(data.results || []);
+          const results = await searchCommitsService(repoId, branch, q.trim());
+          setCommitResults(results || []);
           setTextResults([]);
           setFileResults([]);
         }
       } catch (err: unknown) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
         setError(err instanceof Error ? err.message : "Search failed");
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        setLoading(false);
       }
     },
     [repoId, branch]

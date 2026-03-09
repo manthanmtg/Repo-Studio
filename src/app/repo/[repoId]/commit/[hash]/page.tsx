@@ -12,6 +12,7 @@ import {
   Check,
 } from "lucide-react";
 import type { CommitDetail } from "@/types/git";
+import { getCommitDetail } from "@/lib/git/client-service";
 import { DiffViewer } from "@/components/diff/DiffViewer";
 import { CommitDetailSkeleton } from "@/components/shared/Skeletons";
 import { InlineError } from "@/components/shared/ErrorBoundary";
@@ -31,10 +32,7 @@ export default function CommitDetailPage() {
     async function load() {
       setLoading(true);
       try {
-        const p = new URLSearchParams({ repo: repoId, hash });
-        const res = await fetch(`/api/commit?${p}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        const data = await getCommitDetail(repoId, hash);
         setCommit(data);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Failed to load commit");

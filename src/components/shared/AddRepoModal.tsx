@@ -1,37 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { FolderOpen, X, Loader2 } from "lucide-react";
+import { FolderOpen, X, Loader2, AlertTriangle } from "lucide-react";
 
 interface AddRepoModalProps {
   open: boolean;
   onClose: () => void;
-  onAdd: (path: string) => Promise<void>;
+  onAdd: (handle: FileSystemDirectoryHandle) => Promise<void>;
 }
 
 export function AddRepoModal({ open, onClose, onAdd }: AddRepoModalProps) {
-  const [path, setPath] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [selectedName, setSelectedName] = useState("");
 
   if (!open) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const supportsDirectoryPicker = typeof window !== "undefined" && "showDirectoryPicker" in window;
+
+  const handlePickDirectory = async () => {
     setError("");
-
-    const trimmed = path.trim();
-    if (!trimmed) {
-      setError("Please enter a repository path");
-      return;
-    }
-
-    setLoading(true);
     try {
-      await onAdd(trimmed);
-      setPath("");
+      const handle = await (window as any).showDirectoryPicker({ mode: "read" });
+      setSelectedName(handle.name);
+      setLoading(true);
+      await onAdd(handle);
+      setSelectedName("");
       onClose();
     } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        // User cancelled the picker
+        return;
+      }
       const message =
         err instanceof Error ? err.message : "Failed to add repository";
       setError(message);
@@ -65,55 +65,58 @@ export function AddRepoModal({ open, onClose, onAdd }: AddRepoModalProps) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <label
-            className="block text-xs mb-2"
-            style={{ color: "var(--muted)" }}
+        {!supportsDirectoryPicker ? (
+          <div
+            className="flex items-start gap-3 p-4 rounded-lg text-sm"
+            style={{
+              background: "var(--background)",
+              border: "1px solid var(--border)",
+            }}
           >
-            Repository path (absolute)
-          </label>
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <FolderOpen
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2"
-                style={{ color: "var(--muted)" }}
-              />
-              <input
-                type="text"
-                value={path}
-                onChange={(e) => setPath(e.target.value)}
-                placeholder="/Users/you/projects/my-repo"
-                className="w-full pl-9 pr-3 py-2 rounded-md text-sm outline-none"
-                style={{
-                  background: "var(--background)",
-                  border: "1px solid var(--border)",
-                  color: "var(--foreground)",
-                }}
-                autoFocus
-                disabled={loading}
-              />
+            <AlertTriangle size={18} className="shrink-0 mt-0.5" style={{ color: "var(--warning, #f59e0b)" }} />
+            <div>
+              <p className="font-medium mb-1">Browser not supported</p>
+              <p className="text-xs" style={{ color: "var(--muted)" }}>
+                RepoStudio requires the File System Access API, which is only available in <strong>Chrome</strong>, <strong>Edge</strong>, or <strong>Arc</strong>. Please open this app in a Chromium-based browser.
+              </p>
             </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-xs" style={{ color: "var(--muted)" }}>
+              Select a local Git repository folder. Your browser will ask for read permission.
+            </p>
+
             <button
-              type="submit"
+              onClick={handlePickDirectory}
               disabled={loading}
-              className="px-4 py-2 rounded-md text-sm font-medium transition-colors"
+              className="flex items-center justify-center gap-2 w-full py-3 rounded-lg text-sm font-medium transition-colors"
               style={{
                 background: "var(--accent)",
                 color: "#fff",
                 opacity: loading ? 0.6 : 1,
               }}
             >
-              {loading ? <Loader2 size={14} className="animate-spin" /> : "Add"}
+              {loading ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  Opening {selectedName}…
+                </>
+              ) : (
+                <>
+                  <FolderOpen size={16} />
+                  Choose Repository Folder
+                </>
+              )}
             </button>
-          </div>
 
-          {error && (
-            <p className="mt-2 text-xs" style={{ color: "var(--danger)" }}>
-              {error}
-            </p>
-          )}
-        </form>
+            {error && (
+              <p className="text-xs" style={{ color: "var(--danger)" }}>
+                {error}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { GitBranch, ChevronRight, Check, GitCompareArrows } from "lucide-react";
 import type { Branch } from "@/types/git";
+import { getBranches } from "@/lib/git/client-service";
 import { useRepoStore } from "@/store/repo-store";
 import { BranchListSkeleton } from "@/components/shared/Skeletons";
 import { InlineError } from "@/components/shared/ErrorBoundary";
@@ -23,10 +24,8 @@ export default function BranchesPage() {
     async function load() {
       setLoading(true);
       try {
-        const res = await fetch(`/api/branches?repo=${repoId}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        setBranches(data.branches || []);
+        const data = await getBranches(repoId);
+        setBranches(data || []);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Failed to load branches");
       } finally {
@@ -115,20 +114,21 @@ export default function BranchesPage() {
               {formatDate(branch.lastCommitDate)}
             </span>
             {branch.name !== currentBranch && (
-              <button
+              <span
+                role="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   router.push(
                     `/repo/${repoId}/compare?base=${currentBranch}&head=${branch.name}`
                   );
                 }}
-                className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium transition-colors hover:bg-[var(--card-hover)] flex-shrink-0"
+                className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium transition-colors hover:bg-[var(--card-hover)] flex-shrink-0 cursor-pointer"
                 style={{ color: "var(--accent)", border: "1px solid var(--border)" }}
                 title={`Compare ${currentBranch} with ${branch.name}`}
               >
                 <GitCompareArrows size={11} />
                 Compare
-              </button>
+              </span>
             )}
             <ChevronRight
               size={14}

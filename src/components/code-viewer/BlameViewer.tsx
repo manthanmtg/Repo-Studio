@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { FileCode, User, GitCommitHorizontal } from "lucide-react";
 import type { BlameLine } from "@/types/git";
+import { getBlame } from "@/lib/git/client-service";
 
 interface BlameViewerProps {
   repoId: string;
@@ -27,11 +28,8 @@ export function BlameViewer({
       setLoading(true);
       setError("");
       try {
-        const p = new URLSearchParams({ repo: repoId, branch, path: filePath });
-        const res = await fetch(`/api/blame?${p}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        setLines(data.lines || data);
+        const data = await getBlame(repoId, branch, filePath);
+        setLines(data || []);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Failed to load blame");
       } finally {

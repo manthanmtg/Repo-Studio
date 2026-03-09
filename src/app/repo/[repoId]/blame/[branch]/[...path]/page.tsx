@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BlameViewer } from "@/components/code-viewer/BlameViewer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { getRepoById } from "@/lib/client-repo-registry";
 import type { Repository } from "@/types/repo";
 
 export default function BlamePage() {
@@ -16,13 +17,8 @@ export default function BlamePage() {
   const [repo, setRepo] = useState<Repository | null>(null);
 
   useEffect(() => {
-    async function load() {
-      const res = await fetch("/api/repos");
-      const data = await res.json();
-      const found = data.repos?.find((r: Repository) => r.id === repoId);
-      if (found) setRepo(found);
-    }
-    load();
+    const found = getRepoById(repoId);
+    if (found) setRepo(found);
   }, [repoId]);
 
   const handleBreadcrumbNavigate = (path: string) => {

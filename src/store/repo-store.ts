@@ -88,7 +88,7 @@ export const useRepoStore = create<RepoState>()(
         }),
     }),
     {
-      name: "repostudio-repos",
+      name: "repostudio-ui-state",
       partialize: (state) => ({
         openTabs: state.openTabs,
         activeTabIndex: state.activeTabIndex,

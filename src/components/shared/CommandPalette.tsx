@@ -18,6 +18,7 @@ import {
 import { Command } from "cmdk";
 import { useUIStore } from "@/store/ui-store";
 import { useRepoStore } from "@/store/repo-store";
+import { getRepos } from "@/lib/client-repo-registry";
 import type { Repository } from "@/types/repo";
 
 interface CommandPaletteProps {
@@ -35,19 +36,10 @@ export function CommandPalette({
   const { repos, openTabs } = useRepoStore();
   const [allRepos, setAllRepos] = useState<Repository[]>([]);
 
-  // Fetch repos for the palette
+  // Load repos for the palette
   useEffect(() => {
     if (!commandPaletteOpen) return;
-    async function load() {
-      try {
-        const res = await fetch("/api/repos");
-        const data = await res.json();
-        if (data.repos) setAllRepos(data.repos);
-      } catch {
-        // ignore
-      }
-    }
-    load();
+    setAllRepos(getRepos());
   }, [commandPaletteOpen]);
 
   // Keyboard shortcut: Cmd+K

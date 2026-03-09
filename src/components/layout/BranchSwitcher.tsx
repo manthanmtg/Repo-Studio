@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { GitBranch, ChevronDown, Check, Search } from "lucide-react";
 import type { Branch } from "@/types/git";
+import { getBranches } from "@/lib/git/client-service";
 
 interface BranchSwitcherProps {
   repoId: string;
@@ -39,10 +40,8 @@ export function BranchSwitcher({
     async function loadBranches() {
       setLoading(true);
       try {
-        const p = new URLSearchParams({ repo: repoId });
-        const res = await fetch(`/api/branches?${p}`);
-        const data = await res.json();
-        if (data.branches) setBranches(data.branches);
+        const data = await getBranches(repoId);
+        if (data) setBranches(data);
       } catch {
         // ignore
       } finally {

@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Tag as TagIcon, ChevronRight } from "lucide-react";
 import type { Tag } from "@/types/git";
+import { getTags } from "@/lib/git/client-service";
 import { TagListSkeleton } from "@/components/shared/Skeletons";
 import { InlineError } from "@/components/shared/ErrorBoundary";
 
@@ -20,10 +21,8 @@ export default function TagsPage() {
     async function load() {
       setLoading(true);
       try {
-        const res = await fetch(`/api/tags?repo=${repoId}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        setTags(data.tags || []);
+        const data = await getTags(repoId);
+        setTags(data || []);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Failed to load tags");
       } finally {

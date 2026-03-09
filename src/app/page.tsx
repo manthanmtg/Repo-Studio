@@ -9,6 +9,12 @@ import { AddRepoModal } from "@/components/shared/AddRepoModal";
 import { SettingsModal } from "@/components/shared/SettingsModal";
 import { CommandPalette } from "@/components/shared/CommandPalette";
 import { useRepoStore } from "@/store/repo-store";
+import {
+  getRepos,
+  addRepoFromHandle,
+  removeRepo as removeRepoFromRegistry,
+  reactivateAllRepos,
+} from "@/lib/client-repo-registry";
 import type { Repository } from "@/types/repo";
 
 export default function HomePage() {
@@ -20,12 +26,11 @@ export default function HomePage() {
 
   const fetchRepos = useCallback(async () => {
     try {
-      const res = await fetch("/api/repos");
-      const data = await res.json();
-      if (data.repos) {
-        setRepos(data.repos);
-        setStoreRepos(data.repos);
-      }
+      // Try to reactivate persisted handles (may prompt for permission)
+      await reactivateAllRepos();
+      const allRepos = getRepos();
+      setRepos(allRepos);
+      setStoreRepos(allRepos);
     } catch (err) {
       console.error("Failed to fetch repos:", err);
     } finally {
@@ -37,21 +42,21 @@ export default function HomePage() {
     fetchRepos();
   }, [fetchRepos]);
 
-  const handleAddRepo = async (path: string) => {
-    const res = await fetch("/api/repos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    addStoreRepo(data.repo);
-    await fetchRepos();
+  const handleAddRepo = async (handle: FileSystemDirectoryHandle) => {
+    console.log("[RepoStudio] handleAddRepo called with:", handle.name);
+    const repo = await addRepoFromHandle(handle);
+    console.log("[RepoStudio] addRepoFromHandle returned:", repo);
+    addStoreRepo(repo);
+    const allRepos = getRepos();
+    console.log("[RepoStudio] getRepos() after add:", allRepos);
+    setRepos(allRepos);
   };
 
   const handleRemoveRepo = async (repoId: string) => {
-    await fetch(`/api/repos?repoId=${repoId}`, { method: "DELETE" });
-    await fetchRepos();
+    await removeRepoFromRegistry(repoId);
+    const updated = getRepos();
+    setRepos(updated);
+    setStoreRepos(updated);
   };
 
   const handleOpenRepo = (repo: Repository) => {

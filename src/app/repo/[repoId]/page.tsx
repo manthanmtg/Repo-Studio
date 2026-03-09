@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { FileTree } from "@/components/file-tree/FileTree";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { useRepoStore } from "@/store/repo-store";
+import { getRepoById } from "@/lib/client-repo-registry";
 import type { Repository } from "@/types/repo";
 
 export default function RepoPage() {
@@ -18,13 +19,8 @@ export default function RepoPage() {
   const branch = activeTab?.branch || "main";
 
   useEffect(() => {
-    async function load() {
-      const res = await fetch("/api/repos");
-      const data = await res.json();
-      const found = data.repos?.find((r: Repository) => r.id === repoId);
-      if (found) setRepo(found);
-    }
-    load();
+    const found = getRepoById(repoId);
+    if (found) setRepo(found);
   }, [repoId]);
 
   const handleFileSelect = (filePath: string) => {

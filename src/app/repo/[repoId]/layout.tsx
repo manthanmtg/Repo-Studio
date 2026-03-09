@@ -13,6 +13,11 @@ import { useRepoStore } from "@/store/repo-store";
 import { useUIStore } from "@/store/ui-store";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import {
+  getRepoById,
+  addRepoFromHandle,
+  reactivateRepo,
+} from "@/lib/client-repo-registry";
 import type { SidebarSection } from "@/types/ui";
 import type { Repository } from "@/types/repo";
 
@@ -38,11 +43,9 @@ export default function RepoLayout({
   useEffect(() => {
     async function loadRepo() {
       try {
-        const res = await fetch("/api/repos");
-        const data = await res.json();
-        const repo = data.repos?.find(
-          (r: Repository) => r.id === repoId
-        );
+        // Ensure the repo handle is active
+        await reactivateRepo(repoId);
+        const repo = getRepoById(repoId);
         if (repo) setCurrentRepo(repo);
       } catch {
         // ignore
@@ -77,15 +80,9 @@ export default function RepoLayout({
     [activeTabIndex, updateTab, repoId, router]
   );
 
-  const handleAddRepo = async (path: string) => {
-    const res = await fetch("/api/repos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    addStoreRepo(data.repo);
+  const handleAddRepo = async (handle: FileSystemDirectoryHandle) => {
+    const repo = await addRepoFromHandle(handle);
+    addStoreRepo(repo);
   };
 
   return (

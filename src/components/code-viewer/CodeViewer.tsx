@@ -11,6 +11,7 @@ import {
   Download,
 } from "lucide-react";
 import type { FileContent } from "@/types/git";
+import { getFileContent } from "@/lib/git/client-service";
 import { useUIStore } from "@/store/ui-store";
 
 const MonacoEditor = dynamic(
@@ -44,10 +45,7 @@ export function CodeViewer({
       setLoading(true);
       setError("");
       try {
-        const params = new URLSearchParams({ repo: repoId, branch, path: filePath });
-        const res = await fetch(`/api/blob?${params}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        const data = await getFileContent(repoId, branch, filePath);
         setFile(data);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Failed to load file");
